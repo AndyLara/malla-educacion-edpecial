@@ -1,0 +1,242 @@
+<!doctype html>
+
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Malla interactiva - Técnico Asistente en Educación Especial</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;700&family=Montserrat:wght@600&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --rosa:#ff6fa3;
+      --rosa-claro:#ffd9e6;
+      --blanco:#ffffff;
+      --gris:#f4f4f6;
+      --texto:#333;
+      --radio:12px;
+    }
+    *{box-sizing:border-box}
+    body{font-family:'Nunito',system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial; margin:24px; background:linear-gradient(180deg,var(--blanco),var(--rosa-claro)); color:var(--texto)}
+    h1{font-family:'Montserrat',sans-serif; color:var(--rosa); text-align:center; margin-bottom:8px}
+    p.lead{ text-align:center; margin-top:0; margin-bottom:20px; color:#666}
+    .controls{display:flex;gap:8px;justify-content:center;margin-bottom:18px}
+    .container{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;max-width:1200px;margin:0 auto}
+    .year-card{background:var(--blanco);border-radius:16px;padding:14px;box-shadow:0 6px 18px rgba(0,0,0,0.08);}
+    .year-card h2{margin:0 0 6px 0;color:var(--rosa)}
+    .semester{margin-top:12px}
+    .semester h3{margin:8px 0;font-size:0.98rem;color:#444}
+    .courses{display:flex;flex-direction:column;gap:8px}.course{
+  padding:10px 12px;border-radius:10px;background:linear-gradient(90deg,var(--gris),#fff);display:flex;justify-content:space-between;align-items:center;border:1px solid rgba(0,0,0,0.04);position:relative;cursor:pointer;
+}
+.course:hover{transform:translateY(-2px);transition:all .12s}
+.course .title{font-weight:600}
+.course .meta{font-size:0.82rem;color:#666}
+
+.approved{background:linear-gradient(90deg,#fff,#f7fff9);border:1px solid rgba(0,120,60,0.12);}
+.approved .title{color:green}
+
+.blocked{opacity:0.55;filter:grayscale(.05);cursor:not-allowed;}
+.blocked::after{content:"LOCKED";font-size:0.6rem;padding:4px 6px;border-radius:6px;background:rgba(0,0,0,0.06);position:absolute;right:10px;top:10px;color:#444}
+
+/* tooltip using data-tooltip */
+.course[data-tooltip]:hover::before{
+  content:attr(data-tooltip);
+  position:absolute;left:50%;transform:translateX(-50%);top:-42px;white-space:nowrap;padding:6px 10px;border-radius:8px;background:#333;color:#fff;font-size:0.78rem;z-index:40;box-shadow:0 6px 20px rgba(0,0,0,0.16);
+}
+
+.small{font-size:0.85rem;color:#777}
+
+.footer{max-width:1200px;margin:18px auto;text-align:center;color:#555}
+
+.btn{background:var(--rosa);color:var(--blanco);border:none;padding:8px 12px;border-radius:10px;font-weight:700;cursor:pointer}
+.btn.secondary{background:#fff;border:1px solid rgba(0,0,0,0.06);color:var(--texto)}
+
+.help{font-size:0.85rem;color:#666;margin-top:8px}
+
+@media(max-width:900px){.container{grid-template-columns:1fr}}
+
+  </style>
+</head>
+<body>
+  <h1>Malla interactiva<br><small class="small">Técnico Asistente en Educación Especial</small></h1>
+  <p class="lead">Haz clic en una materia para marcarla como aprobada. El progreso se guarda en tu navegador.</p>  <div class="controls">
+    <button id="resetBtn" class="btn secondary">Restablecer malla</button>
+    <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="hideBlocked"> Ocultar materias bloqueadas</label>
+  </div>  <div class="container" id="malla"></div>  <div class="footer">
+    <div class="help">Colores: rosa y blanco. Las materias bloqueadas muestran qué requisitos faltan al pasar el cursor.</div>
+  </div>  <script>
+    // Definición de materias con ids y prerequisitos
+    const mallaData = [
+      {
+        year: 'Primer año',
+        semesters: [
+          {
+            name: 'Primer semestre',
+            courses: [
+              {id:'intro', title:'Introducción a la Educación Especial'},
+              {id:'psic', title:'Psicología del aprendizaje y del desarrollo'},
+              {id:'inter', title:'Interacción familiar'},
+              {id:'pol', title:'Políticas educativas para la inclusión'},
+              {id:'com', title:'Comunicación y Técnicas de Aprendizaje'},
+              {id:'herr_emp', title:'Herramientas para la empleabilidad'},
+            ]
+          },
+          {
+            name: 'Segundo semestre',
+            courses: [
+              {id:'nee_sens', title:'Necesidades educativas especiales sensoriales'},
+              {id:'nee_mot', title:'Necesidades educativas especiales motoras'},
+              {id:'nee_int', title:'Necesidades educativas especiales intelectuales, multideficit y transitorias'},
+              {id:'recursos', title:'Recursos didácticos'},
+              {id:'cert1', title:'Certificado de especialidad I'},
+              {id:'herr_innov', title:'Herramientas para la innovación'},
+            ]
+          }
+        ]
+      },
+      {
+        year: 'Segundo año',
+        semesters: [
+          {
+            name: 'Primer semestre',
+            courses: [
+              {id:'adecuac', title:'Adecuaciones curriculares'},
+              {id:'prac_ini', title:'Práctica especialidad inicial'},
+              {id:'lsa', title:'Lengua de señas'},
+              {id:'cert2', title:'Certificado de especialidad II', prereqs:['cert1']},
+              {id:'ingles1', title:'Inglés inicial I'},
+              {id:'sust', title:'Sustentabilidad en la organización'},
+            ]
+          },
+          {
+            name: 'Segundo semestre',
+            courses: [
+              {id:'taller_proj', title:'Taller de proyecto de especialidad', prereqs:['adecuac']},
+              {id:'prac_adv', title:'Práctica de especialidad avanzada', prereqs:['prac_ini']},
+              {id:'braille', title:'Técnicas de braille'},
+              {id:'cert3', title:'Certificado de especialidad III', prereqs:['cert2']},
+              {id:'ingles2', title:'Inglés inicial II', prereqs:['ingles1']},
+              {id:'marca', title:'Taller de marca personal'},
+            ]
+          }
+        ]
+      },
+      {
+        year: 'Tercer año',
+        semesters: [
+          {
+            name: 'Único semestre',
+            courses: [
+              {id:'prac_lab', title:'Práctica laboral', prereqs: [
+                'intro','psic','inter','pol','com','herr_emp','nee_sens','nee_mot','nee_int','recursos','cert1','herr_innov','adecuac','prac_ini','lsa','cert2','ingles1','sust','taller_proj','prac_adv','braille','cert3','ingles2','marca'
+              ]}
+            ]
+          }
+        ]
+      }
+    ];
+
+    // Mapa de id->title para tooltips
+    const titleMap = {};
+    mallaData.flatMap(y=>y.semesters.flatMap(s=>s.courses)).forEach(c=>titleMap[c.id]=c.title);
+
+    const STORAGE_KEY = 'malla_edu_esp_estados_v1';
+
+    // Load state
+    function loadState(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw? JSON.parse(raw):{};
+      }catch(e){return {}};
+    }
+    function saveState(state){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+    let state = loadState(); // {id:true}
+
+    const mallaEl = document.getElementById('malla');
+    const hideBlockedCheckbox = document.getElementById('hideBlocked');
+
+    function missingPrereqs(course){
+      const prereqs = course.prereqs || [];
+      const missing = [];
+      prereqs.forEach(pid=>{ if(!state[pid]) missing.push(titleMap[pid]||pid); });
+      return missing;
+    }
+
+    function render(){
+      mallaEl.innerHTML='';
+      mallaData.forEach(year=>{
+        const card = document.createElement('div'); card.className='year-card';
+        const h = document.createElement('h2'); h.textContent = year.year; card.appendChild(h);
+
+        year.semesters.forEach(sem=>{
+          const semEl = document.createElement('div'); semEl.className='semester';
+          const sh = document.createElement('h3'); sh.textContent = sem.name; semEl.appendChild(sh);
+          const coursesEl = document.createElement('div'); coursesEl.className='courses';
+
+          sem.courses.forEach(course=>{
+            const c = document.createElement('div'); c.className='course'; c.dataset.id = course.id;
+            const t = document.createElement('div'); t.className='title'; t.textContent = course.title;
+            const m = document.createElement('div'); m.className='meta';
+
+            const isApproved = !!state[course.id];
+            const missing = missingPrereqs(course);
+            const isBlocked = missing.length>0;
+
+            if(isApproved) c.classList.add('approved');
+            if(isBlocked && !isApproved) c.classList.add('blocked');
+
+            // tooltip text when blocked
+            if(isBlocked && !isApproved){
+              c.setAttribute('data-tooltip', 'Faltan: '+missing.join(', '));
+            }
+
+            c.appendChild(t);
+            m.appendChild(document.createTextNode(isApproved? 'Aprobada':'Sin aprobar'));
+            c.appendChild(m);
+
+            // click handler: toggle only if not blocked OR already approved (allow uncheck)
+            c.addEventListener('click', (e)=>{
+              if(isBlocked && !isApproved){
+                // do nothing
+                // small shake animation
+                c.animate([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}],{duration:220});
+                return;
+              }
+              // toggle
+              state[course.id] = !state[course.id];
+              saveState(state);
+              render();
+            });
+
+            // hide blocked option
+            if(hideBlockedCheckbox.checked && isBlocked && !isApproved) {
+              // skip adding
+            } else {
+              coursesEl.appendChild(c);
+            }
+          });
+
+          card.appendChild(coursesEl);
+        });
+
+        mallaEl.appendChild(card);
+      });
+    }
+
+    // Controls
+    document.getElementById('resetBtn').addEventListener('click', ()=>{
+      if(confirm('¿Restablecer todo el progreso?')){
+        state = {};
+        saveState(state);
+        render();
+      }
+    });
+
+    hideBlockedCheckbox.addEventListener('change', ()=> render());
+
+    // Inicial
+    render();
+
+  </script></body>
+</html>
